@@ -110,6 +110,19 @@ export const translations: Record<string, string> = {
   '共轭': 'Conjugate', '参数曲线': 'Parametric curve',
   '石英与空气：电磁波反射和透射': 'Quartz and air: electromagnetic reflection and transmission',
   '齿轮啮合：接触与扭矩传递': 'Meshing gears: contact and torque transmission',
+  "识别问题，生成.cixnb": "Model a problem and generate .cixnb",
+  "识别模型": "Model",
+  "训练集": "Training dataset",
+  "高中数学物理习题": "High school mathematics and physics exercises",
+  "题目": "Problem",
+  "目前暂时只支持纯文字问题识别": "Only plain text problems are currently supported",
+  "正在识别…": "Reading problem…",
+  "生成 .cixnb": "Generate .cixnb",
+  "超出训练集范围，请使用外部AI工具制作.cixnb算例": "Outside the training scope. Use an external AI tool to create a .cixnb example.",
+  "无法可靠建模，请检查题目的已知条件和单位。": "Could not build a reliable model. Check the given quantities and their units.",
+  "AI 习题识别组件不可用。请运行 Calix 安装程序并勾选 AI 习题识别。": "AI Exercise Recognition is unavailable. Run the Calix installer and select AI Exercise Recognition.",
+  "正在识别另一道题，请稍后再试。": "Another exercise is being processed. Try again shortly.",
+  "识别失败，请稍后重试。": "Problem recognition failed. Try again shortly.",
 };
 export function t(text: string): string {
   if (language === 'zh') return text;

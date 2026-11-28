@@ -24,3 +24,6 @@ frontend/public/mathlive-fonts/
 *.key
 *.pfx
 *.p12
+
+# Separately distributed AI model weights
+/components/high-school-exercises/

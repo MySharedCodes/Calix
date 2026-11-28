@@ -37,3 +37,13 @@ export async function cancel(session: string) { return request(`/cancel/${sessio
 export async function configureWorkers(max_workers: number) { return request('/settings', { max_workers }); }
 export async function componentResource(name: 'languages' | 'themes') { return request(`/components/${name}`); }
 export async function openUI(notebook?: string) { return request('/open-ui', { notebook }); }
+
+export async function exerciseInstalled(): Promise<boolean> {
+  return (await request('/problems/status')).installed;
+}
+
+export type ExerciseModel = 'ant' | 'maggot';
+export async function modelExercise(text: string, model: ExerciseModel): Promise<import('./types').NotebookFile> {
+  const data = await request('/problems/text', { text, model });
+  return data.notebook;
+}

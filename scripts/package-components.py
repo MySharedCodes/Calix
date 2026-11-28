@@ -35,3 +35,6 @@ shutil.copy2(dest/'languages.json',root/'components/languages.json')
 versions={n:metadata.version(n) for n in ('numpy','scipy','scikit-fem')}
 (dest/'pde/versions.json').write_text(json.dumps(versions,indent=2),encoding='utf-8')
 print('Staged optional components:',versions)
+
+if (root/'components/high-school-exercises/manifest.json').is_file():
+    subprocess.run([sys.executable, str(root/'scripts/package-exercises.py')], check=True)

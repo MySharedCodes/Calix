@@ -178,3 +178,19 @@ def test_worker_queue_and_cancel_preserve_other_sessions():
             assert waiting.result(timeout=10)["result"]["text"] == '28'
     finally:
         a.stop(); b.stop(); pool.close()
+
+
+def test_exercise_api_rejects_out_of_scope_before_loading_model(monkeypatch):
+    from backend import high_school_exercises as exercises
+
+    def unexpected_reader(*_):
+        raise AssertionError('Out-of-scope input reached model inference')
+
+    monkeypatch.setattr(exercises, '_reader', unexpected_reader)
+    with TestClient(create_app('exercise-test')) as client:
+        for model in ('maggot', 'ant'):
+            for problem in ('用有限元求解机翼三维流场。', '如图，设复数 z=3-4i，求它的模。'):
+                result = client.post('/api/problems/text', headers={'X-Calix-Token': 'exercise-test'},
+                                     json={'model': model, 'text': problem})
+                assert result.status_code == 422
+                assert result.json() == {'detail': 'out_of_scope'}

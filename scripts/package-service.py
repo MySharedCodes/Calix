@@ -11,6 +11,7 @@ arguments = ["--noconfirm", "--clean", "--onedir", "--name", "calix-service",
              "--distpath", str(root / "release/backend"), "--workpath", str(root / "work/pyinstaller"),
              "--specpath", str(root / "work"), "--paths", str(root),
              "--add-binary", f"{root / 'native/build/Release/calix_native.dll'};.",
+             "--add-binary", f"{Path(sys.base_prefix) / 'python3.dll'};.",
              "--collect-data", "pint", "--add-data", f"{root / 'backend/characters.json'};backend", "--hidden-import", "backend.service", "--hidden-import", "backend.launcher",
              "--hidden-import", "xml.etree.ElementTree", "--hidden-import", "xml.etree.ElementPath", "--hidden-import", "_elementtree",
              "--hidden-import", "ctypes.util", "--hidden-import", "fractions", "--hidden-import", "platform"]
@@ -33,7 +34,8 @@ for package in ('numpy', 'scipy', 'skfem'):
             stdlib.update(name.split('.')[0] for name in names if name and name.split('.')[0] in sys.stdlib_module_names)
 for name in sorted(stdlib - {'tkinter','_tkinter','turtle','idlelib','test','antigravity','this'}):
     arguments.extend(['--hidden-import',name])
-for name in ("pytest", "_pytest", "tkinter", "IPython", "matplotlib", "scipy", "numpy", "pandas"):
+for name in ("pytest", "_pytest", "tkinter", "IPython", "matplotlib", "scipy", "numpy", "pandas",
+             "onnxruntime", "tokenizers", "transformers", "torch", "onnx", "huggingface_hub"):
     arguments.extend(["--exclude-module", name])
 arguments.append(str(root / "backend/entry.py"))
 PyInstaller.__main__.run(arguments)

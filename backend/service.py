@@ -10,6 +10,7 @@ import secrets
 import threading
 import time
 import uuid
+from typing import Literal
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -216,6 +217,11 @@ class OpenUI(BaseModel):
     notebook: str | None = Field(default=None, max_length=32760)
 
 
+class HighSchoolProblem(BaseModel):
+    model: Literal['maggot', 'ant']
+    text: str = Field(min_length=1, max_length=1000)
+
+
 def create_app(token=None, frontend=None, role='desktop'):
     @asynccontextmanager
     async def lifespan(app):
@@ -330,6 +336,31 @@ def create_app(token=None, frontend=None, role='desktop'):
         if target:
             await asyncio.to_thread(target.stop)
         return {"ok": True, "variables_cleared": True}
+
+    exercise_lock = asyncio.Lock()
+
+    @app.get('/api/problems/status')
+    def high_school_problem_status():
+        from backend.high_school_exercises import model_installed
+        return {'installed': model_installed()}
+
+    @app.post('/api/problems/text')
+    async def high_school_problem(body: HighSchoolProblem):
+        from backend.high_school_exercises import (
+            ModelUnavailable, OutOfScope, UncertainModel, model_problem, notebook,
+        )
+        if exercise_lock.locked():
+            raise HTTPException(429, 'exercise_busy')
+        async with exercise_lock:
+            try:
+                family, code, bindings = await asyncio.to_thread(model_problem, body.text, body.model)
+            except OutOfScope:
+                raise HTTPException(422, 'out_of_scope') from None
+            except UncertainModel:
+                raise HTTPException(422, 'uncertain_model') from None
+            except ModelUnavailable:
+                raise HTTPException(503, 'model_unavailable') from None
+            return {'notebook': notebook(body.text, body.model, family, code, bindings)}
 
     if frontend and Path(frontend).is_dir():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")

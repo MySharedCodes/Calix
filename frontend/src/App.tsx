@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Calculator, Plus, Play, Square, RotateCcw, Eraser, FolderOpen, Save, SaveAll, ChevronDown, Trash2, Copy, ArrowDownToLine, ArrowUp, ArrowDown, Check, X, PanelLeftClose, PanelLeftOpen, Sigma, FunctionSquare, Settings2, FilePlus2, LoaderCircle, Undo2, Redo2, History } from 'lucide-react';
+import { BookOpen, Calculator, Plus, Play, Square, RotateCcw, Eraser, FolderOpen, Save, SaveAll, ChevronDown, Trash2, Copy, ArrowDownToLine, ArrowUp, ArrowDown, Check, X, PanelLeftClose, PanelLeftOpen, Sigma, FunctionSquare, Settings2, FilePlus2, ScanText, LoaderCircle, Undo2, Redo2, History } from 'lucide-react';
 import katex from 'katex';
 import { Editor, assertCompleteInput } from './Editor';
 import { Plot } from './Plot';
@@ -9,6 +9,7 @@ import { FieldScene } from './FieldScene';
 import * as api from './api';
 import type { Cell, Result, NotebookFile } from './types';
 import { CalculatorView } from './CalculatorView';
+import { ExerciseView, exerciseTitle } from './ExerciseView';
 import { MarkdownCell } from './MarkdownCell';
 import { NotebookContents } from './NotebookContents';
 import starter from './starter.json';
@@ -156,7 +157,7 @@ export default function App() {
   const notebookRef = useRef<HTMLElement>(null);
   const lastExample = useRef<Record<string, number>>({});
   const lastNumerical = useRef('');
-  const [mode, setMode] = useState<'notebook' | 'calculator'>('notebook');
+  const [mode, setMode] = useState<'notebook' | 'calculator' | 'exercise'>('notebook');
   const [calculatorBusy, setCalculatorBusy] = useState(false);
   const [sidebar, setSidebar] = useState(() => innerWidth >= 760);
   const [library, setLibrary] = useState(false);
@@ -304,7 +305,7 @@ export default function App() {
   useEffect(() => { savePreference('calix-digits', String(digits)); }, [digits]);
 
   const save = useCallback(async (saveAs = false) => {
-    if (mode === 'calculator') return false;
+    if (mode !== 'notebook') return false;
     const content = JSON.stringify({ format: 'calix-notebook', version: 1, title, cells }, null, 2);
     try {
       if (api.desktop) {
@@ -442,11 +443,12 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><img src="/calix-mark.svg" width={39} height={39} alt="Calix" /><div><strong>Calix</strong><span>Calculation &amp;<br />Interactive Xpressions</span></div></div>
       <div className="workspace-label">{t("文件")}</div>
-      <nav className="navigation secondary"><button onClick={() => void newNotebook()} disabled={!!busy || calculatorBusy}><FilePlus2 size={17} /><span>{t("新建笔记")}</span></button><button onClick={() => void open()} disabled={!!busy || calculatorBusy}><FolderOpen size={17} /><span>{t("打开")}</span></button><button disabled={mode==='calculator'} onClick={() => void save()}><Save size={17} /><span>{t("保存")}</span></button><button disabled={mode==='calculator'} onClick={() => void save(true)}><SaveAll size={17} /><span>{t("另存为")}</span></button></nav>
+      <nav className="navigation secondary"><button onClick={() => void newNotebook()} disabled={!!busy || calculatorBusy}><FilePlus2 size={17} /><span>{t("新建笔记")}</span></button><button onClick={() => void open()} disabled={!!busy || calculatorBusy}><FolderOpen size={17} /><span>{t("打开")}</span></button><button disabled={mode !== 'notebook'} onClick={() => void save()}><Save size={17} /><span>{t("保存")}</span></button><button disabled={mode !== 'notebook'} onClick={() => void save(true)}><SaveAll size={17} /><span>{t("另存为")}</span></button></nav>
       <div className="sidebar-divider" />
       <div className="workspace-label">{t("工作空间")}</div>
       <nav className="navigation">
         <button disabled={calculatorBusy} className={mode === 'notebook' ? 'selected' : ''} onClick={() => setMode('notebook')}><BookOpen size={18} /><span>CIX Notebook</span><span className="nav-count">{cells.length}</span></button>
+        <button disabled={!!busy || calculatorBusy} className={mode === 'exercise' ? 'selected' : ''} onClick={() => setMode('exercise')}><ScanText size={18} /><span>{t(exerciseTitle)}</span></button>
         <button disabled={!!busy} className={mode === 'calculator' ? 'selected' : ''} onClick={() => setMode('calculator')}><Calculator size={18} /><span>{t("传统计算器面板")}</span></button>
       </nav>
       <NotebookManager documents={workspace.documents} active={workspace.active} desktop={api.desktop} disabled={!!busy || calculatorBusy || status !== 'ready'}
@@ -459,7 +461,7 @@ export default function App() {
       <div className="sidebar-bottom"><button onClick={() => setRecovery(true)} disabled={!!busy || calculatorBusy}><History size={17}/>{t('恢复历史')}</button><button onClick={() => setHelp(true)} title="F1"><BookOpen size={17} />{t('帮助')}</button><button onClick={() => setSettings(true)}><Settings2 size={17} />{t("偏好设置")}</button><div className="version">Calix <span>0.1.28 · Preview</span></div></div>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumb"><button className="icon-button" title={sidebar ? t("收起侧栏") : t("展开侧栏")} onClick={() => setSidebar(!sidebar)}>{sidebar ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</button><span>{t("工作空间")}</span><span className="slash">/</span><strong>{mode === 'notebook' ? 'Notebook' : t("传统计算器面板")}</strong></div><div className={`engine-status ${status}`}><span className="status-dot" />{status === 'connecting' ? t("连接引擎") : status === 'error' ? t("引擎离线") : native ? t("原生核心就绪") : t("符号引擎就绪")}{status === 'error' && <button title={t("重新连接")} onClick={() => { setStatus('connecting'); api.connect().then(h => { setNative(h.native); setStatus('ready'); }).catch(e => { setStatus('error'); toast(String(e)); }); }}><RotateCcw size={14} /></button>}</div></header>
+      <header className="topbar"><div className="breadcrumb"><button className="icon-button" title={sidebar ? t("收起侧栏") : t("展开侧栏")} onClick={() => setSidebar(!sidebar)}>{sidebar ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}</button><span>{t("工作空间")}</span><span className="slash">/</span><strong>{mode === 'notebook' ? 'Notebook' : mode === 'exercise' ? t(exerciseTitle) : t("传统计算器面板")}</strong></div><div className={`engine-status ${status}`}><span className="status-dot" />{status === 'connecting' ? t("连接引擎") : status === 'error' ? t("引擎离线") : native ? t("原生核心就绪") : t("符号引擎就绪")}{status === 'error' && <button title={t("重新连接")} onClick={() => { setStatus('connecting'); api.connect().then(h => { setNative(h.native); setStatus('ready'); }).catch(e => { setStatus('error'); toast(String(e)); }); }}><RotateCcw size={14} /></button>}</div></header>
       {mode === 'notebook' ? <div className="notebook-workspace"><div className="notebook-document">
         <div className="notebook-header"><div className="document-title"><div className="document-icon"><BookOpen size={22} /></div><div><input aria-label={t("Notebook 名称")} value={title} maxLength={100} onChange={e => setTitle(e.target.value)} /></div></div><div className="document-actions"><button className="subtle-button" title={t("保存")} onClick={() => void save()}><Save size={16} /><span>{t("保存")}</span></button><button className="subtle-button" title={t("另存为")} onClick={() => void save(true)}><SaveAll size={16} /><span>{t("另存为")}</span></button></div></div>
         <div className="toolbar"><div className="toolbar-group"><button className="primary-button" onClick={() => void runAll()} disabled={!!busy || status !== 'ready'}><Play size={15} fill="currentColor" /><span>{t("全部运行")}</span></button><button className="icon-button" title={t("停止计算")} disabled={!busy} onClick={() => void stop()}><Square size={16} /></button><button className="icon-button" title={t("重启会话")} disabled={!!busy || status !== 'ready'} onClick={() => void restart()}><RotateCcw size={16} /></button><button className="icon-button" title={t('清空全部输出')} disabled={!!busy || !cells.some(cell => cell.result || cell.error || cell.executed)} onClick={clearOutputs}><Eraser size={17} /></button><span className="toolbar-separator" /><button className="subtle-button" onClick={() => addCell()}><Sigma size={17} /><span>{t("计算单元")}</span></button><button className="subtle-button" onClick={() => addCell('', 'markdown')}><BookOpen size={16} /><span>{t("文字单元")}</span></button></div><div className="notebook-controls"><button className="zoom-reset subtle-button" title={t("恢复 100%")} onClick={() => setZoom(100)}>{zoom}%</button><span className="cell-count">{cells.length} {t('个单元')}</span></div></div>
@@ -476,8 +478,13 @@ export default function App() {
           <div className="structure-history"><button className="icon-button" title={t('撤销单元操作')} disabled={!!busy || !workspace.canUndo} onClick={() => workspace.navigateHistory('undo')}><Undo2 size={17}/></button><button className="icon-button" title={t('重做单元操作')} disabled={!!busy || !workspace.canRedo} onClick={() => workspace.navigateHistory('redo')}><Redo2 size={17}/></button><button className="add-cell" onClick={() => addCell()} title={t("添加计算单元")}><Plus size={18} /></button></div>
         </main>
         </div><NotebookContents cells={cells} notebookId={workspace.current.id} onNavigate={setActiveCell} />
-      </div> : <CalculatorView ready={status === 'ready'} digits={digits} toast={toast} onBusyChange={setCalculatorBusy} />}
-      <footer className="statusbar"><span><span className="tiny-dot" />{t("本地计算")}</span><span>{busy || calculatorBusy ? t("计算中") : t("就绪")}</span><span className="statusbar-right">{t(mode === 'notebook' ? 'Notebook' : 'Calculator')}<span>UTF-8</span></span></footer>
+      </div> : mode === 'exercise' ? <ExerciseView ready={status === 'ready'} onNotebook={notebook => {
+        if (busyRef.current || calculatorBusy) throw new Error(t('请先停止当前计算'));
+        workspace.create(validateNotebook(notebook));
+        execution.current = 0;
+        setMode('notebook');
+      }} /> : <CalculatorView ready={status === 'ready'} digits={digits} toast={toast} onBusyChange={setCalculatorBusy} />}
+      <footer className="statusbar"><span><span className="tiny-dot" />{t("本地计算")}</span><span>{busy || calculatorBusy ? t("计算中") : t("就绪")}</span><span className="statusbar-right">{t(mode === 'notebook' ? 'Notebook' : mode === 'exercise' ? exerciseTitle : 'Calculator')}<span>UTF-8</span></span></footer>
     </div>
     {library && <aside className="library-panel"><div className="panel-heading"><strong>{t("计算示例")}</strong><button title={t("关闭示例")} className="icon-button" onClick={() => setLibrary(false)}><X size={17} /></button></div><div className="example-group">{sortedExampleNotebooks.map(example => <button key={example.title} disabled={!!busy || status !== 'ready'} onClick={() => openNotebookExample(example)}><span>{t(example.title)}</span><BookOpen size={14} /></button>)}</div>{[...new Set(libraryExamples.map(e => e.group))].map(group => <div key={group} className="example-group"><h3>{t(group)}</h3>{libraryExamples.filter(e => e.group === group).map(example => <button key={example.title} onClick={() => { if (busyRef.current || status !== 'ready') return; const previous = lastExample.current[example.title]; const choices = example.codes.map((_, i) => i).filter(i => example.codes.length === 1 || i !== previous); const selected = choices[Math.floor(Math.random() * choices.length)]; lastExample.current[example.title] = selected; let code = example.codes[selected]; if (example.title === '显式数值计算') { code = numericalExample(lastNumerical.current); lastNumerical.current = code; } addCell(code); if (innerWidth < 1100) setLibrary(false); }}><span>{t(example.title)}</span><Plus size={14} /></button>)}</div>)}</aside>}
     {settings && <div className="modal-backdrop" onClick={() => setSettings(false)}><section className="settings-modal" role="dialog" aria-label={t("偏好设置")} onClick={e => e.stopPropagation()}><div className="panel-heading"><strong>{t("偏好设置")}</strong><button title={t("关闭设置")} className="icon-button" onClick={() => setSettings(false)}><X size={18} /></button></div><label>{t("数值近似有效位数")}<input type="number" min={2} max={1000} value={digits} onChange={e => setDigits(Math.min(1000, Math.max(2, Number(e.target.value) || 16)))} /></label><label>{t('最大 CPU Workers')}<input aria-label={t('最大 CPU Workers')} type="number" min={1} max={cpuCount} step={1} disabled={!!busy || workersSaving || status !== 'ready'} value={workers} onChange={event => {
