@@ -1,8 +1,9 @@
 import { plotPalette } from './themes';
 import { activatePlotWheel } from './plotInteraction';
 import { useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { PlotResult } from './types';
+import { PlotImageActions, canvasPng, type PlotSnapshot } from './PlotImageActions';
 import { t } from './i18n';
 import './scientific-scene.css';
 
@@ -47,7 +48,7 @@ void main() {
 
 export function ScientificScene({ result }: { result: PlotResult }) {
   const host = useRef<HTMLDivElement>(null);
-  const reset = useRef(() => {}), download = useRef(() => {});
+  const reset = useRef(() => {}), download = useRef<PlotSnapshot | null>(null);
   const opacityRef = useRef(1.8);
   const [opacity, setOpacity] = useState(1.8);
   const [error, setError] = useState('');
@@ -181,7 +182,7 @@ export function ScientificScene({ result }: { result: PlotResult }) {
         }
         renderer.render(scene,camera);
       };
-      download.current = () => { draw(); const link=document.createElement('a'); link.download=volume?'calix-probability-cloud.png':'calix-3d-scene.png'; link.href=renderer.domElement.toDataURL('image/png'); link.click(); };
+      download.current = () => { draw(); return canvasPng(renderer.domElement); };
       const resize = new ResizeObserver(() => {
         const {width,height} = element.getBoundingClientRect();
         if (!width || !height) return;
@@ -195,14 +196,14 @@ export function ScientificScene({ result }: { result: PlotResult }) {
         const geometries = new Set<import('three').BufferGeometry>(), materials = new Set<import('three').Material>();
         scene.traverse(item => { const mesh=item as import('three').Mesh; if(mesh.geometry) geometries.add(mesh.geometry); if(mesh.material) (Array.isArray(mesh.material)?mesh.material:[mesh.material]).forEach(m=>materials.add(m)); });
         geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose()); textures.forEach(texture=>texture.dispose());
-        window.removeEventListener('calix-theme-change', recolor); renderer.dispose(); renderer.domElement.remove(); reset.current=()=>{}; download.current=()=>{};
+        window.removeEventListener('calix-theme-change', recolor); renderer.dispose(); renderer.domElement.remove(); reset.current=()=>{}; download.current=null;
       };
     })().catch(error => { if (!cancelled) setError(String(error)); });
     return () => { cancelled=true; dispose(); };
   }, [result, volume]);
 
   return <div className={`plot-output scientific-scene ${volume?'probability-cloud':''}`}>
-    <div className="plot-tools"><span>{result.title}</span><div><button title={t('重置视图')} onClick={()=>reset.current()}><RotateCcw size={15}/></button><button title={t('导出 PNG')} onClick={()=>download.current()}><Download size={15}/></button></div></div>
+    <div className="plot-tools"><span>{result.title}</span><div><button title={t('重置视图')} onClick={()=>reset.current()}><RotateCcw size={15}/></button><PlotImageActions title={result.title} capture={download} /></div></div>
     {error?<p className="error-message">{error}</p>:<div className="plot-canvas" ref={host}/>}
     {volume?<>
       <label className="cloud-opacity">{t('不透明度')}<input aria-label={t('不透明度')} type="range" min="0.3" max="5" step="0.1" value={opacity} onChange={event=>{const value=Number(event.target.value);opacityRef.current=value;setOpacity(value);}}/><output>{opacity.toFixed(1)}</output></label>

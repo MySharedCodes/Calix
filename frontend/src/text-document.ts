@@ -45,9 +45,11 @@ export function headingsInTree(tree: Root, cellId: string): NotebookHeading[] {
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath)
   .use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(rehypeSanitize, textSchema);
+export function parseTextDocument(source: string): Root {
+  return parser.runSync(parser.parse(source)) as Root;
+}
 export function textHeadings(source: string, cellId: string): NotebookHeading[] {
-  const tree = parser.runSync(parser.parse(source)) as Root;
-  return headingsInTree(tree, cellId);
+  return headingsInTree(parseTextDocument(source), cellId);
 }
 export function rehypeHeadingIds({ cellId }: { cellId: string }) {
   return (tree: Root) => { headingsInTree(tree, cellId); };

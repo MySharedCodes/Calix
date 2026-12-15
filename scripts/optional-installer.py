@@ -1,6 +1,7 @@
 """Add true NSIS optional sections to Tauri's generated installer."""
 from pathlib import Path
 import json
+import os
 import re
 import subprocess
 
@@ -24,7 +25,7 @@ text += r'''
 
 Section "PDE module" SEC_PDE
   SetOutPath "$INSTDIR\components\pde"
-  File /r "@@COMPONENTS@@\pde\*"
+  File /r @@PDE_EXCLUSIONS@@ "@@COMPONENTS@@\pde\*"
 SectionEnd
 Section "Additional languages (JA / FR / RU / DE / ES)" SEC_LANGUAGES
   SetOutPath "$INSTDIR\components"
@@ -36,6 +37,7 @@ Section "Themes (Black / Pink / Ocean / Forest)" SEC_THEMES
 SectionEnd
 
 Section -CalixComponentManifest
+  RMDir /r "$INSTDIR\components\high-school-exercises"
   ${IfNot} ${SectionIsSelected} ${SEC_PDE}
     RMDir /r "$INSTDIR\components\pde"
     WriteRegDWORD HKCU "Software\calix\Calix\Components" "PDE" 0
@@ -59,7 +61,8 @@ SectionEnd
 Function CalixSelectComponents
 @@SELECTIONS@@
 FunctionEnd
-'''.replace('@@COMPONENTS@@',str(root/'release/components'))
+'''.replace('@@COMPONENTS@@',str(root/'release/components')).replace(
+    '@@PDE_EXCLUSIONS@@', '' if os.environ.get('CALIX_BUNDLE_INTEL') == '1' else '/x native')
 selection=[]
 for component in ('PDE','LANGUAGES','THEMES'):
     selection.append(r'''

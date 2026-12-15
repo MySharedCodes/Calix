@@ -1,8 +1,9 @@
 import { plotPalette } from './themes';
 import { activatePlotWheel } from './plotInteraction';
 import { useEffect, useRef, useState } from 'react';
-import { Download, Pause, Play, RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { PlotResult } from './types';
+import { PlotImageActions, canvasPng, type PlotSnapshot } from './PlotImageActions';
 import { t } from './i18n';
 import './field-scene.css';
 
@@ -40,7 +41,7 @@ const sliceVertex=`in vec3 samplePoint;out vec3 point;void main(){point=samplePo
 const sliceFragment=`precision highp float;precision highp sampler3D;uniform sampler3D field;uniform float opacity;in vec3 point;out vec4 outputColor;void main(){float v=texture(field,point).r;vec3 color=mix(vec3(0.07,0.41,0.68),vec3(0.99,0.46,0.12),v);outputColor=vec4(color,1.0-exp(-opacity*2.5*v));}`;
 
 export function FieldScene({result}:{result:PlotResult}){
-  const host=useRef<HTMLDivElement>(null),reset=useRef(()=>{}),download=useRef(()=>{});
+  const host=useRef<HTMLDivElement>(null),reset=useRef(()=>{}),download = useRef<PlotSnapshot | null>(null);
   const playback=useRef({position:0,playing:false,opacity:result.field_kind==='gravity'?2.2:0.7});
   const [position,setPosition]=useState(0),[playing,setPlaying]=useState(false),[opacity,setOpacity]=useState(playback.current.opacity),[error,setError]=useState('');
   const gravity=result.field_kind==='gravity';
@@ -108,7 +109,7 @@ export function FieldScene({result}:{result:PlotResult}){
         if(volumeMaterial&&cloud){cloud.updateWorldMatrix(true,false);volumeMaterial.uniforms.eye.value.copy(cloud.worldToLocal(camera.position.clone()));}
         controls.update();renderer.render(scene,camera);
       };
-      download.current=()=>{draw();const link=document.createElement('a');link.download=gravity?'calix-gravity-potential.png':'calix-magnetic-field.png';link.href=renderer.domElement.toDataURL('image/png');link.click();};
+      download.current=()=>{draw();return canvasPng(renderer.domElement);};
       const resize=new ResizeObserver(()=>{const {width,height}=element.getBoundingClientRect();if(width&&height){renderer.setSize(width,height);trajectoryMaterials.forEach(material=>material.resolution.set(width,height));camera.aspect=width/height;camera.updateProjectionMatrix();reset.current();}});resize.observe(element);
       let visible=true,handle=0,previous=performance.now(),lastUI=0;
       const observer=new IntersectionObserver(entries=>visible=entries[0].isIntersecting);observer.observe(element);
@@ -118,10 +119,10 @@ export function FieldScene({result}:{result:PlotResult}){
       };handle=requestAnimationFrame(render);
       dispose=()=>{releaseWheel();cancelAnimationFrame(handle);resize.disconnect();observer.disconnect();controls.dispose();const geometries=new Set<import('three').BufferGeometry>(),materials=new Set<import('three').Material>();scene.traverse(item=>{const mesh=item as import('three').Mesh;if(mesh.geometry)geometries.add(mesh.geometry);if(mesh.material)(Array.isArray(mesh.material)?mesh.material:[mesh.material]).forEach(m=>materials.add(m));});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());textures.forEach(v=>v.dispose());window.removeEventListener('calix-theme-change', recolor); renderer.dispose();renderer.domElement.remove();};
     })().catch(error=>{if(!cancelled)setError(String(error));});
-    return()=>{cancelled=true;dispose();};
+    return()=>{cancelled=true;download.current=null;dispose();};
   },[result,gravity]);
   return <div className={`plot-output field-scene ${gravity?'gravity-scene':'magnetic-scene'}`}>
-    <div className="plot-tools"><span>{result.title}</span><div><button title={t('重置视图')} onClick={()=>reset.current()}><RotateCcw size={15}/></button><button title={t('导出 PNG')} onClick={()=>download.current()}><Download size={15}/></button></div></div>
+    <div className="plot-tools"><span>{result.title}</span><div><button title={t('重置视图')} onClick={()=>reset.current()}><RotateCcw size={15}/></button><PlotImageActions title={result.title} capture={download} /></div></div>
     {error?<p className="error-message">{error}</p>:<div className="plot-canvas" ref={host}/>}
     <div className="scene-legend">{!gravity&&<><span><i style={{background:'#b97135'}}/>{t('同轴线圈')}</span><span><i style={{background:'#668c94'}}/>{t('磁感线')}</span></>}{result.labels!.map((label,i)=><span key={i}><i style={{background:result.colors![i]}}/>{label}</span>)}</div>
     <div className={`field-color-scale ${gravity?'gravity-scale':''}`}><span>{gravity?'Φ = U / m_test':'|B| / B0'}</span><output>{result.color_range![0].toFixed(2)}</output><i/><output>{result.color_range![1].toFixed(2)}</output>{!gravity&&<span>log(1 + |B| / B0)</span>}</div>

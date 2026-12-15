@@ -15,6 +15,16 @@ let language: Language = languages.find(item => item.code === savedLanguage)?.co
 document.documentElement.lang = language === 'zh' ? 'zh-CN' : language;
 const listeners = new Set<() => void>();
 export const translations: Record<string, string> = {
+  '复制图片': 'Copy image', '保存图片为 PNG': 'Save image as PNG',
+  '图片已复制': 'Image copied', '图片已保存': 'Image saved', '图片操作失败': 'Image operation failed',
+  '无法生成图片': 'Unable to create image', '图形尚未就绪，请稍后再试': 'Plot is still loading. Try again shortly.',
+  '导出笔记本': 'Export notebook', '导出 Word': 'Export Word', '导出 PDF': 'Export PDF',
+  '保留 Wolfram 源码': 'Keep Wolfram source', 'Word 文档已保存': 'Word document saved', 'PDF 文档已保存': 'PDF saved',
+  '正在导出': 'Exporting', '已有文档正在打印': 'A document is already being printed',
+  '部分计算单元保留了源码': 'Some calculation cells retain their source code',
+  '部分图形暂不可用': 'Some graphics were unavailable', '图形暂不可用': 'Graphic unavailable',
+  'PDF 请在打印窗口选择“另存为 PDF”。': 'Choose Save as PDF in the print window.',
+  '动画和交互图导出当前画面。': 'Animations and interactive plots are exported as they currently appear.',
   '开源软件': 'Open source',
   'Calix 以 GPLv3 开源。如果它对你有帮助，欢迎到 GitHub 点亮一颗星，支持项目继续发展。': 'Calix is open source under GPLv3. If you find it useful, please give it a star on GitHub to support its development.',
   '在 GitHub 上点亮星星': 'Star Calix on GitHub',

@@ -20,7 +20,7 @@ jobs:
         with:
           targets: x86_64-pc-windows-msvc
       - run: python -m venv .venv
-      - run: ./.venv/Scripts/python.exe -m pip install -r requirements-dev.txt -r requirements-pde.txt -r requirements-sparse.txt
+      - run: ./.venv/Scripts/python.exe -m pip install -r requirements-dev.txt -r requirements-pde.txt
       - run: npm ci
       - run: ./scripts/bootstrap-native.ps1
       - run: ./.venv/Scripts/python.exe scripts/verify.py --tier core

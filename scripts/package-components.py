@@ -2,6 +2,7 @@
 from pathlib import Path
 import importlib.metadata as metadata
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -9,8 +10,9 @@ import sys
 root=Path(__file__).resolve().parents[1]
 dest=root/'release/components'
 dest.mkdir(parents=True,exist_ok=True)
-subprocess.run([sys.executable,str(root/'scripts/stage-sparse-runtime.py'),str(root/'components/pde/native')],check=True)
-shutil.copytree(root/'components/pde/native',dest/'pde/native',dirs_exist_ok=True)
+if os.environ.get('CALIX_BUNDLE_INTEL') == '1':
+    subprocess.run([sys.executable,str(root/'scripts/stage-sparse-runtime.py'),str(root/'components/pde/native')],check=True)
+    shutil.copytree(root/'components/pde/native',dest/'pde/native',dirs_exist_ok=True)
 shutil.copy2(root/'components/themes.css',dest/'themes.css')
 shutil.copytree(root/'components/pde/calix_pde',dest/'pde/calix_pde',dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__'))
 for name in ('numpy','scipy','scikit-fem'):

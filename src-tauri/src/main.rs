@@ -188,6 +188,79 @@ fn write_notebook(path: String, content: String) -> Result<(), String> {
     storage::atomic_write(&target, content.as_bytes())
 }
 
+#[tauri::command]
+fn write_export(request: tauri::ipc::Request<'_>) -> Result<(), String> {
+    let path: String = serde_json::from_str(request.headers().get("Calix-Export-Path")
+        .and_then(|value| value.to_str().ok()).ok_or("Missing export path")?)
+        .map_err(|error| error.to_string())?;
+    let target = PathBuf::from(path);
+    let tauri::ipc::InvokeBody::Raw(content) = request.body() else {
+        return Err("Expected binary export data".into());
+    };
+    let magic: &[u8] = match target.extension().and_then(|ext| ext.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("png") => b"\x89PNG\r\n\x1a\n",
+        Some("docx") => b"PK\x03\x04",
+        _ => return Err("Use a .png or .docx export path".into()),
+    };
+    if !target.is_absolute() || !content.starts_with(magic) || content.len() > storage::LIMIT {
+        return Err("Export requires a matching absolute file path and at most 20 MB".into());
+    }
+    storage::atomic_write(&target, content)
+}
+
+#[tauri::command]
+async fn export_pdf(window: tauri::WebviewWindow, path: String) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        use webview2_com::{Microsoft::Web::WebView2::Win32::{ICoreWebView2Environment6, ICoreWebView2_7}, PrintToPdfCompletedHandler};
+        use windows_core::{Interface, PCWSTR};
+
+        let target = PathBuf::from(path);
+        if !target.is_absolute() || !target.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("pdf")) {
+            return Err("Use an absolute .pdf export path".into());
+        }
+        let wide: Vec<u16> = target.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        if wide[..wide.len() - 1].contains(&0) {
+            return Err("Invalid PDF export path".into());
+        }
+        let (sender, receiver) = std::sync::mpsc::channel();
+        window.with_webview(move |view| {
+            let finished = sender.clone();
+            let print = || -> windows_core::Result<()> {
+                // WebView2 and its completion callback run on the WebView UI thread.
+                unsafe {
+                    let core: ICoreWebView2_7 = view.controller().CoreWebView2()?.cast()?;
+                    let settings = view.environment().cast::<ICoreWebView2Environment6>()?.CreatePrintSettings()?;
+                    settings.SetPageWidth(210.0 / 25.4)?;
+                    settings.SetPageHeight(297.0 / 25.4)?;
+                    settings.SetShouldPrintBackgrounds(true)?;
+                    settings.SetShouldPrintHeaderAndFooter(false)?;
+                    let callback = PrintToPdfCompletedHandler::create(Box::new(move |error, success| {
+                        let result = error.map_err(|error| error.to_string()).and_then(|_| {
+                            if success { Ok(()) } else { Err("WebView2 could not save the PDF".into()) }
+                        });
+                        let _ = finished.send(result);
+                        Ok(())
+                    }));
+                    core.PrintToPdf(PCWSTR(wide.as_ptr()), &settings, &callback)
+                }
+            };
+            if let Err(error) = print() {
+                let _ = sender.send(Err(error.to_string()));
+            }
+        }).map_err(|error| error.to_string())?;
+        tauri::async_runtime::spawn_blocking(move || receiver.recv_timeout(std::time::Duration::from_secs(120)))
+            .await.map_err(|error| error.to_string())?
+            .map_err(|error| error.to_string())?
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (window, path);
+        Err("Use the system print dialog to save a PDF on this platform".into())
+    }
+}
+
 fn notebook_file(path: &str) -> Result<PathBuf, String> {
     let target = PathBuf::from(path);
     if !target.is_absolute() { return Err("Notebook path must be absolute".into()); }
@@ -276,7 +349,7 @@ fn main() {
             });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![connection_info, startup_notebook, read_preferences, write_preferences, write_recovery, list_recovery, read_recovery, list_file_versions, read_file_version, read_notebook, write_notebook, delete_notebook, reveal_notebook, open_project_repository])
+        .invoke_handler(tauri::generate_handler![connection_info, startup_notebook, read_preferences, write_preferences, write_recovery, list_recovery, read_recovery, list_file_versions, read_file_version, read_notebook, write_notebook, write_export, export_pdf, delete_notebook, reveal_notebook, open_project_repository])
         .build(tauri::generate_context!())
         .expect("Calix desktop initialization failed");
     app.run(|handle, event| {

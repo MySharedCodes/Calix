@@ -42,11 +42,11 @@ Calix 使用 Wolfram 风格的**语法子集**，不等于 Mathematica v13 兼�
 
 当前已测试平台为 **Windows x64**，需要 Microsoft Edge WebView2。安装版自带计算服务与 Python，不需要另装 Python、Node.js 或 Mathematica。
 
-取得维护者提供的发行包后，运行 `Calix_0.1.28_x64-setup.exe`。安装时可选 PDE module、附加语言和皮肤。便携版应保留相邻运行目录，不能只复制一个 exe。见[安装与升级](docs/INSTALLATION.md)。
+取得维护者提供的发行包后，运行 `Calix_0.1.30_x64-setup.exe`。安装时可选 PDE module、附加语言和皮肤。便携版应保留相邻运行目录，不能只复制一个 exe。见[安装与升级](docs/INSTALLATION.md)。
 
 **许可证：**Calix 自有源码、文档和示例采用 [GNU GPLv3，仅第 3 版](LICENSE)（`GPL-3.0-only`）。第三方组件保留各自许可证。许可范围、源码提供义务及发布要求见[许可证、仓库与代码签名](docs/LICENSING.md)。
 
-**源码仓库：**[MySharedCodes/Calix](https://github.com/MySharedCodes/Calix)。计算错误和功能反馈可提交到 [Issues](https://github.com/MySharedCodes/Calix/issues)，安全漏洞请使用[私密报告入口](https://github.com/MySharedCodes/Calix/security/advisories/new)。当前公开工程预览版源码。现有 Windows 程序和安装包未签名，且构建于本次许可变更之前；捆绑 Intel PDE 运行库的 GPLv3 分发兼容性尚待解决。下载地址待二进制正式发行后公布。
+**源码仓库** [MySharedCodes/Calix](https://github.com/MySharedCodes/Calix)。计算错误和功能反馈可提交到 [Issues](https://github.com/MySharedCodes/Calix/issues)，安全漏洞请使用[私密报告入口](https://github.com/MySharedCodes/Calix/security/advisories/new)。0.1.30 Windows 工程预览版安装包未签名，PDE 模块的稀疏直接求解使用 SuperLU。[安装包与对应源码](https://github.com/MySharedCodes/Calix/releases/tag/v0.1.30)
 
 ## 从案例开始
 
@@ -79,4 +79,4 @@ Calix 使用 Wolfram 风格的**语法子集**，不等于 Mathematica v13 兼�
 
 [文档首页](docs/README.md) · [故障排查](docs/TROUBLESHOOTING.md) · [开发路线](docs/ROADMAP.md) · [第三方许可](docs/LICENSE-REVIEW.md)
 
-当前版本：**0.1.28 工程预览版**。
+当前版本：**0.1.30 工程预览版**。

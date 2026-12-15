@@ -212,6 +212,10 @@ class WorkerSettings(BaseModel):
     max_workers: int = Field(ge=1, le=physical_cores(), strict=True)
 
 
+class DocumentFormulas(BaseModel):
+    sources: list[str] = Field(max_length=500)
+
+
 class OpenUI(BaseModel):
     notebook: str | None = Field(default=None, max_length=32760)
 
@@ -249,7 +253,7 @@ def create_app(token=None, frontend=None, role='desktop'):
     @app.get("/api/health")
     def health():
         from backend.components import capabilities
-        return {"status": "ok", "version": "0.1.28", **app.state.pool.runtime_info, "abi": 1, "api_version": 1,
+        return {"status": "ok", "version": "0.1.30", **app.state.pool.runtime_info, "abi": 1, "api_version": 1,
                 "cpu_count": physical_cores(), "logical_cpu_count": os.cpu_count() or 1, "max_workers": app.state.pool.maximum, "components": capabilities()}
 
     @app.get('/api/capabilities')
@@ -309,6 +313,13 @@ def create_app(token=None, frontend=None, role='desktop'):
     def settings(body: WorkerSettings):
         app.state.pool.configure(body.max_workers)
         return {"max_workers": app.state.pool.maximum}
+
+    @app.post('/api/document-formulas')
+    def document_formulas(body: DocumentFormulas):
+        from backend.document_formulas import format_document_source
+        if sum(map(len, body.sources)) > 4_800_000 or any(len(code) > 24000 for code in body.sources):
+            raise HTTPException(413, 'Document formula input is too large')
+        return {'formulas': [format_document_source(code) for code in body.sources]}
 
     @app.post("/api/evaluate")
     async def evaluate(body: Evaluation):

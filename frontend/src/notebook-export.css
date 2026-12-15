@@ -1,0 +1,28 @@
+.notebook-export-dialog { display: grid; gap: 16px; }
+.notebook-export-dialog > label { justify-content: flex-start; gap: 8px; margin: 0; }
+.notebook-export-dialog input[type="checkbox"] { width: auto; }
+.notebook-export-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.notebook-export-dialog p { color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+.plot-tools [role="status"] { align-self: center; white-space: nowrap; margin-right: 4px; }
+.export-print-root { position: absolute; left: -300vw; top: 0; width: 178mm; pointer-events: none; }
+.export-document { font: 11pt/1.55 "Segoe UI", "Microsoft YaHei", sans-serif; color: #151515; background: white; }
+.export-document h1, .export-document h2, .export-document h3, .export-document h4,
+.export-document h5, .export-document h6 { margin: 1em 0 .4em; break-after: avoid; }
+.export-document h1.export-document-title { font-size: 23pt; margin-top: 0; }
+.export-document p { margin: .55em 0; orphans: 2; widows: 2; }
+.export-document pre { background: #f3f5f7; padding: .65em; line-height: 1.4; }
+.export-document table { border-collapse: collapse; }
+.export-document td, .export-document th { border: 1px solid #aaa; padding: 3pt 6pt; }
+.export-document th { text-align: left; }
+.export-document figure { margin: 1em 0; break-inside: avoid; text-align: center; }
+.export-document img { display: block; margin: auto; max-width: 100%; max-height: 210mm; }
+.export-document figcaption { font-size: 10pt; margin-top: 4pt; overflow-wrap: anywhere; }
+.export-document blockquote { border-left: 2px solid #bbb; margin: .65em 0; padding-left: 12pt; }
+.export-document .export-math { font-size: 95%; break-inside: avoid; }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  html, body, .export-print-root { background: white !important; color: black !important; }
+  body:has(> .export-print-root) > :not(.export-print-root) { display: none !important; }
+  .export-print-root { position: static; width: auto; }
+  .export-document { print-color-adjust: exact; }
+}

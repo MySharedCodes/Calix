@@ -1,6 +1,6 @@
 [package]
 name = "calix"
-version = "0.1.28"
+version = "0.1.30"
 description = "CALculation and Interactive eXpressions"
 authors = ["Calix"]
 edition = "2021"
@@ -17,6 +17,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
 
 [profile.release]

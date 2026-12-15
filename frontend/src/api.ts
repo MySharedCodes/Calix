@@ -37,3 +37,8 @@ export async function cancel(session: string) { return request(`/cancel/${sessio
 export async function configureWorkers(max_workers: number) { return request('/settings', { max_workers }); }
 export async function componentResource(name: 'languages' | 'themes') { return request(`/components/${name}`); }
 export async function openUI(notebook?: string) { return request('/open-ui', { notebook }); }
+
+export type DocumentFormula = { latex: string; can_bind: boolean };
+export async function documentFormulas(sources: string[]): Promise<(DocumentFormula[] | null)[]> {
+  return (await request('/document-formulas', { sources })).formulas;
+}

@@ -226,13 +226,15 @@ dependencies = [
 
 [[package]]
 name = "calix"
-version = "0.1.28"
+version = "0.1.30"
 dependencies = [
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "webview2-com",
+ "windows-core",
  "windows-sys 0.61.2",
 ]
 

@@ -56,7 +56,7 @@ The tested desktop target is **Windows x64** with Microsoft Edge WebView2.
 The packaged app includes Python and its service; no Python, Node.js or
 Mathematica installation is required for end users.
 
-For a distribution obtained from the maintainer, run `Calix_0.1.28_x64-setup.exe`.
+For a distribution obtained from the maintainer, run `Calix_0.1.30_x64-setup.exe`.
 A source checkout can generate it under `release/`. Choose **PDE module**,
 additional languages and themes as needed. A portable distribution must retain
 its adjacent runtime directories. See [installation](docs/INSTALLATION.md).
@@ -69,11 +69,9 @@ and binary-distribution requirements.
 **Source repository:** [MySharedCodes/Calix](https://github.com/MySharedCodes/Calix).
 Use [Issues](https://github.com/MySharedCodes/Calix/issues) for reproducible bugs
 and [private security reports](https://github.com/MySharedCodes/Calix/security/advisories/new)
-for vulnerabilities. This is an engineering preview published as source.
-Existing Windows binaries and installers are unsigned
-and predate this license change. The bundled Intel PDE runtime's compatibility
-with GPLv3 distribution remains unresolved. No public download URL is advertised
-until a release actually exists.
+for vulnerabilities. The 0.1.30 Windows engineering preview installer is unsigned.
+The standard package uses SuperLU for sparse direct solves in the PDE module.
+See [v0.1.30](https://github.com/MySharedCodes/Calix/releases/tag/v0.1.30) for the installer and matching source.
 
 ## Start with an Example
 
@@ -129,6 +127,6 @@ clean-machine and external-user validation that still needs to be performed.
 - [Troubleshooting / 故障排查](docs/TROUBLESHOOTING.md)
 - [CPU execution and precision](docs/CPU-ACCELERATION.md)
 - [Third-party licensing](docs/LICENSE-REVIEW.md)
-- [Latest changes](docs/CHANGES-0.1.28.md)
+- [Latest changes](docs/CHANGES-0.1.30.md)
 
-Version **0.1.28**, engineering preview.
+Version **0.1.30**, engineering preview.

@@ -1,8 +1,9 @@
 import { plotPalette } from './themes';
 import { activatePlotWheel } from './plotInteraction';
+import { PlotImageActions, canvasPng, pngDataBlob, type PlotSnapshot } from './PlotImageActions';
 import { t } from './i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Download, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import type { PlotResult } from './types';
 
 const colors = ['#087e80', '#d45b61', '#b18b23', '#6655af'];
@@ -11,7 +12,7 @@ export function Plot({ result, frame, cursor, trajectory = false }: { result: Pl
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState('');
   const resetRef = useRef<() => void>(() => {});
-  const exportRef = useRef<() => void>(() => {});
+  const exportRef = useRef<PlotSnapshot | null>(null);
   const updateRef = useRef<(frame?: PlotResult, cursor?: number) => void>(() => {});
   const [ready, setReady] = useState(0);
   const is3d = ['surface', 'curve3d', 'parametric_surface'].includes(result.plot_type);
@@ -139,7 +140,7 @@ export function Plot({ result, frame, cursor, trajectory = false }: { result: Pl
         setReady(value => value+1);
         exportRef.current = () => {
           renderer.render(scene, camera);
-          const link = document.createElement('a'); link.download = 'calix-plot.png'; link.href = renderer.domElement.toDataURL('image/png'); link.click();
+          return canvasPng(renderer.domElement);
         };
         const resize = new ResizeObserver(() => {
           const { width, height } = element.getBoundingClientRect();
@@ -186,7 +187,7 @@ export function Plot({ result, frame, cursor, trajectory = false }: { result: Pl
           }
         };
         setReady(value => value + 1);
-        exportRef.current = () => Plotly.downloadImage(element, { format: 'png', filename: 'calix-plot', width: 1400, height: 900 });
+        exportRef.current = async () => pngDataBlob(await Plotly.toImage(element, { format: 'png', width: element.clientWidth, height: element.clientHeight, scale: 2 }));
         const resize = new ResizeObserver(() => {
           if (cancelled || !element.isConnected || !element.clientWidth || !element.clientHeight) return;
           void Plotly.Plots.resize(element).catch((error: unknown) => {
@@ -196,13 +197,13 @@ export function Plot({ result, frame, cursor, trajectory = false }: { result: Pl
         dispose = () => { releaseWheel(); updateRef.current = () => {}; resize.disconnect(); window.removeEventListener('calix-theme-change', recolor); Plotly.purge(element); };
       }
     })().catch(err => { if (!cancelled) setError(String(err)); });
-    return () => { cancelled = true; dispose(); };
+    return () => { cancelled = true; exportRef.current = null; dispose(); };
   }, [result, is3d, trajectory]);
 
   useEffect(() => { updateRef.current(frame, cursor); }, [frame, cursor, ready]);
 
   return <div className="plot-output">
-    <div className="plot-tools"><span>{result.title}</span><div><button title={t("重置视图")} onClick={() => resetRef.current()}><RotateCcw size={15} /></button><button title={t("导出 PNG")} onClick={() => exportRef.current()}><Download size={15} /></button></div></div>
+    <div className="plot-tools"><span>{result.title}</span><div><button title={t("重置视图")} onClick={() => resetRef.current()}><RotateCcw size={15} /></button><PlotImageActions title={result.title} capture={exportRef} /></div></div>
     {error ? <p className="error-message">{error}</p> : <div ref={host} className="plot-canvas" />}
     {is3d && <div className="plot-axis-labels">x · {result.axes[0] || 'x'}　y · {result.axes[1] || 'y'}　z · {result.axes[2] || 'f(x,y)'}</div>}
   </div>;
